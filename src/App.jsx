@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import demoStudents from './data/students.json';
 
 const attendanceOf = (student) => Math.round((student.attendance.attended / student.attendance.total) * 100);
@@ -46,6 +46,9 @@ function App() {
   const [filter, setFilter] = useState('All students');
   const [period, setPeriod] = useState('This month');
   const [active, setActive] = useState('Overview');
+  const [openPopover, setOpenPopover] = useState(null);
+  const [hasUnreadNotifications, setHasUnreadNotifications] = useState(true);
+  const topActionsRef = useRef(null);
   useEffect(() => {
     let cancelled = false;
     Promise.all([
@@ -66,6 +69,21 @@ function App() {
       if (!cancelled) setDataSource('demo');
     });
     return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    function closeOnOutsideClick(event) {
+      if (topActionsRef.current && !topActionsRef.current.contains(event.target)) setOpenPopover(null);
+    }
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setOpenPopover(null);
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
   }, []);
 
   const atRisk = useMemo(() => students.filter(isAtRisk), [students]);
@@ -110,7 +128,11 @@ function App() {
     </aside>
 
     <main className="main-content" id="overview">
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>Overview</strong></div><div className="top-actions"><span className="live-status"><i /> {dataSource === 'live' ? 'Live API' : 'Demo data'}</span><button className="icon-button" aria-label="Notifications">♧<b /></button><Avatar name="Dhruv Srivastava" small /></div></header>
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>Overview</strong></div><div className="top-actions" ref={topActionsRef}>
+        <div className="top-action-wrap"><button className="live-status live-status-button" aria-expanded={openPopover === 'connection'} onClick={() => setOpenPopover(openPopover === 'connection' ? null : 'connection')}><i /> {dataSource === 'live' ? 'Live API' : 'Demo data'}</button>{openPopover === 'connection' && <section className="top-popover connection-popover" role="status"><strong>{dataSource === 'live' ? 'Backend connected' : 'Demo mode'}</strong><p>{dataSource === 'live' ? 'Dashboard data is loading from the Cohort API.' : 'The API is unavailable, so sample dashboard data is shown.'}</p><span className={`connection-state ${dataSource === 'live' ? 'is-live' : ''}`}><i />{dataSource === 'live' ? 'Connected' : 'Using sample data'}</span></section>}</div>
+        <div className="top-action-wrap"><button className="icon-button" aria-label="Notifications" aria-expanded={openPopover === 'notifications'} onClick={() => { setOpenPopover(openPopover === 'notifications' ? null : 'notifications'); setHasUnreadNotifications(false); }}><svg className="bell-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/><path d="M19 3l1.5 1.5"/></svg>{hasUnreadNotifications && <b className="notification-dot" />}</button>{openPopover === 'notifications' && <section className="top-popover notification-popover" aria-label="Notifications"><div className="popover-heading"><div><strong>Notifications</strong><small>Your cohort at a glance</small></div><span className="notification-count">{atRisk.length}</span></div><div className="notification-item"><span className="notification-symbol risk-symbol">!</span><div><strong>{atRisk.length} students may need attention</strong><p>Based on attendance or assignment progress.</p></div></div><div className="notification-item"><span className="notification-symbol attendance-symbol">↗</span><div><strong>Attendance is {attendanceAverage}%</strong><p>Current cohort average from the dashboard.</p></div></div><div className="notification-item"><span className="notification-symbol assignment-symbol">✓</span><div><strong>Submissions are {submissionAverage}% complete</strong><p>Open Student overview to see individual progress.</p></div></div><a className="popover-link" href="#students" onClick={() => { setActive('Students'); setOpenPopover(null); }}>View students <span>↗</span></a></section>}</div>
+        <div className="top-action-wrap"><button className="avatar avatar-small avatar-button" aria-label="Open profile menu" aria-expanded={openPopover === 'profile'} onClick={() => setOpenPopover(openPopover === 'profile' ? null : 'profile')}>DS</button>{openPopover === 'profile' && <section className="top-popover profile-popover" aria-label="Profile menu"><div className="profile-popover-head"><span className="profile-popover-avatar">DS</span><div><strong>Dhruv Srivastava</strong><small>Program mentor</small></div></div><div className="profile-detail"><span>Workspace</span><strong>Bootcamp 2025</strong></div><div className="profile-detail"><span>Program</span><strong>Full Stack Development</strong></div></section>}</div>
+      </div></header>
       <div className="page-content">
         <section className="welcome-row"><div><div className="eyebrow">WEDNESDAY, NOVEMBER 19, 2026</div><h1>Good morning, Dhruv <span>✦</span></h1><p>Here’s what’s happening with your cohort today.</p></div><button className="button button-primary" onClick={exportCsv}><span>⇩</span> Export report</button></section>
 
