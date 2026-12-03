@@ -50,7 +50,7 @@ app.get('/api/cohorts/:cohortId/students', asyncRoute(async (req, res) => {
        FROM students s LEFT JOIN assignment_submissions sub ON sub.student_id = s.id
        WHERE s.cohort_id = $1 GROUP BY s.id
      )
-     SELECT s.id, s.name, s.email, s.last_active_on AS "lastActiveOn",
+     SELECT s.id, s.name, s.email, to_char(s.last_active_on, 'YYYY-MM-DD') AS "lastActiveOn",
        a.attended, a.attendance_total AS "attendanceTotal",
        j.submitted, j.assignment_total AS "assignmentTotal",
        CASE WHEN a.attendance_total = 0 THEN 0 ELSE ROUND(a.attended * 100.0 / a.attendance_total)::int END AS "attendancePercent",
