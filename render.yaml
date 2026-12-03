@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: cohort-health-dashboard
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm --prefix backend ci && npm run build
+    startCommand: npm --prefix backend run start:render
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cohort-health-dashboard-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "false"
+
+databases:
+  - name: cohort-health-dashboard-db
+    databaseName: cohort_dashboard
+    user: cohort
+    plan: free
+    region: singapore
+    ipAllowList: []
